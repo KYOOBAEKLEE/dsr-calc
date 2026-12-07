@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DSR 계산기 · 스트레스 DSR 주담대 한도 계산 (수도권 3%, 2026 기준)</title>
+<meta name="description" content="연소득과 기존 대출을 넣으면 DSR과 주택담보대출·신용대출 최대 한도를 계산합니다. 스트레스 DSR 3단계(수도권·규제지역 3.0%, 지방 0.75%), 혼합형·주기형 적용비율, 신용대출 1억 조건, 전세대출 이자 반영, LTV·주택가격별 한도(6억·4억·2억)까지 반영한 무료 계산기.">
+<link rel="canonical" href="https://kyoobaeklee.github.io/dsr-calc/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="DSR 계산기 — 스트레스 DSR로 내 주담대 한도는?">
+<meta property="og:description" content="연봉 6천만원이면 수도권 주담대 얼마까지? 스트레스 금리 3%·혼합형·주기형·LTV까지 한 번에.">
+<meta property="og:url" content="https://kyoobaeklee.github.io/dsr-calc/">
+<meta property="og:locale" content="ko_KR">
+<style>
+  :root { --c:#1f6feb; --bg:#f6f8fa; --warn:#cf222e; --ok:#1a7f37; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif; background:var(--bg); color:#1f2328; line-height:1.6; }
+  main { max-width:640px; margin:0 auto; padding:16px; }
+  h1 { font-size:1.4rem; margin:8px 0 4px; }
+  h2 { font-size:1.15rem; margin-top:32px; }
+  h3 { font-size:1rem; margin:16px 0 4px; }
+  .card { background:#fff; border:1px solid #d0d7de; border-radius:12px; padding:16px; margin:16px 0; }
+  label { display:block; font-weight:600; margin:12px 0 4px; }
+  input, select { width:100%; font-size:1.1rem; padding:9px; border:1px solid #d0d7de; border-radius:8px; background:#fff; }
+  .row { display:flex; gap:8px; } .row > div { flex:1; min-width:0; }
+  table { width:100%; border-collapse:collapse; margin-top:12px; }
+  td, th { padding:8px 4px; border-bottom:1px solid #eaeef2; text-align:left; }
+  td:last-child, th:last-child { text-align:right; font-weight:600; }
+  tr.big td { font-size:1.2rem; color:var(--c); }
+  .sub { color:#59636e; font-size:.9rem; }
+  .loan { border:1px dashed #d0d7de; border-radius:10px; padding:4px 10px 10px; margin:10px 0; }
+  .loan label { font-size:.9rem; margin:8px 0 2px; } .loan input, .loan select { font-size:1rem; padding:7px; }
+  button { font-size:1rem; padding:9px 14px; border:1px solid #d0d7de; border-radius:8px; background:#fff; cursor:pointer; min-height:40px; }
+  .del { float:right; color:var(--warn); border:0; background:none; padding:6px; min-height:auto; }
+  .w { overflow-x:auto; }
+  .src { background:#fff8e1; border:1px solid #f0d58c; border-radius:12px; padding:12px 16px; font-size:.9rem; }
+  footer { color:#59636e; font-size:.85rem; margin:32px 0; }
+</style>
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9707890119479925" crossorigin="anonymous"></script>
+</head>
+<body>
+<main>
+<h1>DSR 계산기 (스트레스 DSR·주담대 한도)</h1>
+<p class="sub">연소득과 지금 갚고 있는 대출을 넣으면 DSR(총부채원리금상환비율)과 새로 받을 수 있는 주택담보대출·신용대출 최대 금액을 계산합니다. 2026년 12월 기준 스트레스 DSR 3단계와 10·15 대책을 반영했습니다.</p>
+
+<section class="card" aria-label="DSR 계산">
+  <div class="row">
+    <div><label for="inc">연소득 (원, 세전)</label><input id="inc" type="number" min="0" step="1000000" value="60000000" inputmode="decimal"></div>
+    <div><label for="lim">DSR 한도</label><select id="lim"><option value="40">은행 40%</option><option value="50">2금융권 50%</option></select></div>
+  </div>
+
+  <h3>지금 있는 대출</h3>
+  <div id="loans"></div>
+  <button type="button" id="add">+ 대출 추가</button>
+
+  <h3>새로 받을 대출</h3>
+  <div class="row">
+    <div><label for="nk">종류</label><select id="nk"><option value="mort">주택담보대출</option><option value="credit">신용대출</option></select></div>
+    <div><label for="rt">금리유형</label><select id="rt"><option value="var">변동</option><option value="mixed">혼합형(고정 후 변동)</option><option value="periodic">주기형(주기마다 금리 변경)</option><option value="fixed">순수고정(신용대출)</option></select></div>
+  </div>
+  <div id="mortOnly">
+    <label for="reg">주택 지역</label>
+    <select id="reg">
+      <option value="seoul">서울·규제지역 (스트레스 3.0%, LTV 40%)</option>
+      <option value="metro">수도권 비규제지역 (스트레스 3.0%, LTV 70%)</option>
+      <option value="local">지방 (스트레스 0.75%, 2026-12-31까지)</option>
+    </select>
+  </div>
+  <div class="row">
+    <div><label for="st">스트레스 금리 (%)</label><input id="st" type="number" min="0" max="5" step="0.05" value="3" inputmode="decimal"></div>
+    <div id="fixBox"><label for="fy">고정기간·주기 (년)</label><input id="fy" type="number" min="0" max="50" step="1" value="5" inputmode="decimal"></div>
+  </div>
+  <div class="row">
+    <div><label for="nr">대출 금리 (%)</label><input id="nr" type="number" min="0" max="30" step="0.05" value="4.2" inputmode="decimal"></div>
+    <div><label for="ny">만기 (년)</label><input id="ny" type="number" min="1" max="50" step="1" value="30" inputmode="decimal"></div>
+  </div>
+  <label for="nm">상환방식</label>
+  <select id="nm"><option value="annuity">원리금균등</option><option value="equal">원금균등</option><option value="bullet">만기일시</option></select>
+  <div id="ltvBox" class="row">
+    <div><label for="hp">주택 가격 (원)</label><input id="hp" type="number" min="0" step="10000000" value="800000000" inputmode="decimal"></div>
+    <div><label for="ltv">LTV (%)</label><input id="ltv" type="number" min="0" max="100" step="5" value="40" inputmode="decimal"></div>
+  </div>
+  <table id="out"></table>
+  <p class="sub" id="note"></p>
+</section>
+
+<article>
+<h2>DSR이란? 계산 방법</h2>
+<p><b>DSR(총부채원리금상환비율) = 모든 가계대출의 1년 원리금 상환액 ÷ 연소득 × 100</b>입니다. 은행은 40%, 저축은행·보험사 같은 제2금융권은 50%를 넘게 빌려주지 않습니다. 연소득 6,000만원이면 은행에서 모든 대출 원리금을 합쳐 1년에 2,400만원(월 200만원)까지만 갚도록 한도가 정해집니다. 총대출이 1억원을 넘으면 이 규제를 받습니다.</p>
+<p>대출 종류마다 1년 원리금을 세는 방법이 다릅니다.</p>
+<div class="w"><table>
+<tr><th>대출 종류</th><th>DSR에 넣는 1년 상환액</th></tr>
+<tr><td>주택담보대출</td><td>실제 상환 스케줄(원리금균등·원금균등)의 1년치</td></tr>
+<tr><td>신용대출(만기일시)</td><td>원금 ÷ 5년 + 1년 이자</td></tr>
+<tr><td>신용대출(분할상환)</td><td>실제 만기(최장 10년)로 나눈 원리금</td></tr>
+<tr><td>마이너스통장</td><td>약정 한도 ÷ 5년 + 한도 × 금리</td></tr>
+<tr><td>비주택담보(토지·상가 등)</td><td>원금 ÷ 8년 + 1년 이자</td></tr>
+<tr><td>전세대출(1주택자, 수도권·규제지역)</td><td>이자만 (원금 제외, 2025-10-29~)</td></tr>
+<tr><td>중도금·이주비·예적금담보·버팀목 등</td><td>DSR 계산에서 제외</td></tr>
+</table></div>
+<p class="sub">마이너스통장은 쓴 돈이 아니라 <b>한도 전체</b>로 계산합니다. 안 쓰는 마이너스통장을 줄이거나 닫으면 주담대 한도가 늘어납니다.</p>
+
+<h2>스트레스 DSR — 한도 계산할 때만 금리를 올려 본다</h2>
+<p>스트레스 DSR은 앞으로 금리가 오를 수 있다고 보고, DSR을 계산할 때만 실제 금리에 <b>스트레스 금리</b>를 더하는 제도입니다. 실제로 내는 이자는 그대로이고 한도만 줄어듭니다. 2025년 7월 3단계가 시행됐고, 10·15 대책으로 수도권·규제지역 주담대는 더 강해졌습니다.</p>
+<div class="w"><table>
+<tr><th>대출 (2026-12 기준)</th><th>스트레스 금리</th></tr>
+<tr><td>수도권·규제지역 주담대 (2025-10-16~)</td><td>3.0%</td></tr>
+<tr><td>지방 주담대 (2026-12-31까지 유예)</td><td>0.75%</td></tr>
+<tr><td>신용대출 (총 잔액 1억 초과 시만)</td><td>1.5%</td></tr>
+<tr><td>기타 대출</td><td>1.5%</td></tr>
+</table></div>
+<p>고정금리 기간이 길수록 금리 오를 위험이 작으니 스트레스 금리를 덜 더합니다. 고정기간(혼합형)이나 금리 변경 주기(주기형)가 5년 미만이면 변동형과 똑같이 100%를 더합니다.</p>
+<div class="w"><table>
+<tr><th>고정기간 ÷ 만기</th><th>30% 미만</th><th>30~50%</th><th>50~70%</th><th>70% 이상</th></tr>
+<tr><td>30년 만기 예</td><td>5~9년</td><td>9~15년</td><td>15~21년</td><td>21년 이상</td></tr>
+<tr><td>혼합형</td><td>80%</td><td>60%</td><td>40%</td><td>0%</td></tr>
+<tr><td>주기형</td><td>40%</td><td>30%</td><td>20%</td><td>0%</td></tr>
+<tr><td>혼합형 (지방)</td><td>60%</td><td>40%</td><td>20%</td><td>0%</td></tr>
+<tr><td>주기형 (지방)</td><td>30%</td><td>20%</td><td>10%</td><td>0%</td></tr>
+</table></div>
+<p>예를 들어 수도권 30년 주담대를 5년 주기형 4.2%로 받으면 DSR 계산 금리는 4.2% + 3.0% × 40% = <b>5.4%</b>, 변동형이면 4.2% + 3.0% = <b>7.2%</b>입니다. 신용대출은 만기 3~5년 순수고정이면 60%, 5년 이상 순수고정이면 0%입니다.</p>
+
+<h3>연소득별 주담대 최대 한도 (다른 대출 없음, 은행 40%, 30년 원리금균등, 금리 4.2%)</h3>
+<div class="w"><table>
+<tr><th>연소득</th><th>수도권 변동</th><th>수도권 혼합 5년</th><th>수도권 주기 5년</th><th>지방 변동</th></tr>
+<tr><td>3,000만원</td><td>1.47억</td><td>1.56억</td><td>1.78억</td><td>1.87억</td></tr>
+<tr><td>4,000만원</td><td>1.96억</td><td>2.08억</td><td>2.37억</td><td>2.49억</td></tr>
+<tr><td>5,000만원</td><td>2.45억</td><td>2.60억</td><td>2.96억</td><td>3.12억</td></tr>
+<tr><td>6,000만원</td><td>2.94억</td><td>3.13억</td><td>3.56억</td><td>3.74억</td></tr>
+<tr><td>7,000만원</td><td>3.43억</td><td>3.65억</td><td>4.15억</td><td>4.37억</td></tr>
+<tr><td>8,000만원</td><td>3.92억</td><td>4.17억</td><td>4.74억</td><td>4.99억</td></tr>
+<tr><td>1억원</td><td>4.91억</td><td>5.21억</td><td>5.93억</td><td>6.24억</td></tr>
+<tr><td>1.5억원</td><td>7.36억</td><td>7.82억</td><td>8.90억</td><td>9.36억</td></tr>
+</table></div>
+<p class="sub">DSR 기준 금액입니다. 실제로는 아래 LTV와 주택가격별 한도 중 가장 작은 금액까지만 나옵니다. 백만원 아래는 버렸습니다.</p>
+
+<h2>LTV와 주택가격별 한도 (10·15 대책)</h2>
+<ul>
+<li><b>LTV</b>: 집값 대비 대출 비율. 서울 전역과 경기 12곳 등 규제지역은 40%, 비규제지역은 70%(생애최초 구입은 별도 기준).</li>
+<li><b>주택가격별 최대 한도</b>(수도권·규제지역 주택 구입용): 시가 15억원 이하 <b>6억원</b>, 15억 초과~25억원 <b>4억원</b>, 25억원 초과 <b>2억원</b>.</li>
+<li>세 가지(DSR·LTV·가격별 한도) 중 <b>가장 작은 금액</b>이 내 한도입니다. 서울 10억원 아파트라면 LTV 40% = 4억원이 6억원 한도보다 작으니 소득이 충분해도 4억원입니다.</li>
+</ul>
+<p>집을 살 때 드는 다른 돈은 <a href="/acquisition-tax/">취득세 계산기</a>와 <a href="/brokerage-fee/">중개수수료 계산기</a>로, 대출을 받은 뒤 매달 낼 돈은 <a href="/loan-calc/">대출 이자 계산기</a>로, 갈아탈 때 수수료는 <a href="/prepay-calc/">중도상환수수료 계산기</a>로 확인하세요. 소득은 <a href="/salary-calc/">연봉 실수령액 계산기</a>의 세전 연봉을 넣으면 됩니다.</p>
+
+<h2>DSR 한도 늘리는 방법</h2>
+<ul>
+<li><b>안 쓰는 마이너스통장 줄이기</b>: 한도 3,000만원 마통은 쓰지 않아도 1년에 600만원 이상을 갚는 것으로 계산됩니다.</li>
+<li><b>신용대출 먼저 갚기</b>: 일시상환 신용대출은 원금을 5년에 나눠 계산해 DSR을 크게 차지합니다.</li>
+<li><b>주기형·혼합형 고르기</b>: 수도권에서는 5년 주기형이 변동형보다 스트레스 금리가 1.8%p 덜 붙어 한도가 20% 넘게 늘어납니다.</li>
+<li><b>만기 늘리기</b>: 30년보다 40년 만기가 1년 원리금이 작아 한도가 늘어납니다(은행·나이 조건 확인).</li>
+<li><b>부부 소득 합산</b>은 공동 차주로 받을 때만 가능합니다.</li>
+</ul>
+
+<h2>자주 묻는 질문</h2>
+<h3>지금 있는 대출에도 스트레스 금리를 더하나요?</h3>
+<p>새 대출을 받을 때 기존 대출은 <b>그 대출을 받을 당시의 스트레스 금리</b>로 계산합니다(10·15 대책 이전 대출에 3%를 소급하지 않음). 이 계산기는 기존 대출을 실제 금리로만 계산하므로 은행 결과보다 한도가 조금 크게 나올 수 있습니다. 기존 대출의 금리 칸에 실행 당시 스트레스 금리를 더해 넣으면 더 가깝습니다.</p>
+<h3>연소득은 무엇을 넣나요?</h3>
+<p>세전 연봉(근로소득 원천징수영수증의 총급여)입니다. 성과급 같은 특별 수입은 은행이 최근 몇 년 평균으로 인정하는데, 금융위원회는 2026년 하반기에 이 기준을 2년에서 3년 평균으로 바꾸기로 했습니다. 사업자는 종합소득 신고 소득, 소득 증빙이 어려우면 신고소득·인정소득으로 낮게 잡힙니다.</p>
+<h3>2027년에 지방 기준이 바뀌나요?</h3>
+<p>지방 주담대의 완화(0.75%)는 2026년 12월 31일까지로 정해져 있고 2027년 기준은 아직 발표되지 않았습니다. 바뀌면 이 계산기에 반영합니다. 그 전이라도 스트레스 금리 칸에 직접 숫자(예: 1.5)를 넣어 미리 볼 수 있습니다.</p>
+<h3>은행 앱 한도와 다릅니다</h3>
+<p>은행은 신용점수, 담보 평가액(KB시세 등), 방공제(소액임차보증금 차감), 자체 가산금리를 함께 봅니다. 이 계산기는 정부 규제(DSR·LTV·가격별 한도)만 계산하므로 실제 한도는 이보다 작거나 같다고 보면 됩니다. 원금균등은 첫 1년 상환액으로 계산했습니다.</p>
+
+<div class="src"><b>기준·출처 (확인일 2026-12-08)</b><br>
+· 3단계 스트레스 DSR(2025-07-01), 혼합형·주기형·신용대출 적용비율, 한도 예시(소득 1억·4.2%·30년: 변동 5.7억, 혼합 5.9억, 주기 6.4억): <a href="https://www.fsc.go.kr/edu/news/84634">금융위원회 2025-05-20 보도자료·안건</a><br>
+· 수도권·규제지역 주담대 스트레스 금리 3.0%, 주택가격별 한도(6억·4억·2억), 규제지역 LTV 40%, 전세대출 이자 DSR 반영: 금융위원회 「대출수요 관리 강화 방안」(2025-10-15) 주요 FAQ, <a href="https://www.mt.co.kr/finance/2025/10/15/2025101507090160110">머니투데이</a><br>
+· 지방 주담대 2단계 유예 2026-07-01~12-31 연장: <a href="https://kbthink.com/realestate/issue/hosing-260701.html">KB Think</a>, <a href="https://www.hankyung.com/article/2026061851661">한국경제</a><br>
+· 신용대출 5년·비주택담보 8년 만기 간주: 금융위원회 가계부채 관리 강화방안(2021-10-26)<br>
+· 성과급 소득 인정 3년 평균: <a href="https://www.newsis.com/view/NISX20260715_0003709907">금융위 하반기 업무보고(뉴시스 2026-07-15)</a><br>
+· 규제는 자주 바뀝니다. 기본값은 2026년 12월 기준이며 실제 한도는 금융회사 심사를 따릅니다.</div>
+</article>
+
+<!-- tool-nav -->
+<nav aria-label="무료 계산기 전체" style="margin:28px 0 0;padding:14px 16px;border-top:1px solid #d0d7de;font-size:.92rem;line-height:1.9"><b>무료 계산기 전체</b><br><a href="/alba-calc/">주휴수당·알바 월급 계산기</a> · <a href="/salary-calc/">연봉 실수령액 계산기</a> · <a href="/severance-calc/">퇴직금 계산기</a> · <a href="/leave-calc/">연차 계산기</a> · <a href="/savings-calc/">예금·적금 이자 계산기</a> · <a href="/pyeong-calc/">평수 계산기</a> · <a href="/percent-calc/">퍼센트 계산기</a> · <a href="/ratio-calc/">비율 계산기</a> · <a href="/char-count/">글자수 세기</a> · <a href="/age-calc/">만 나이 계산기</a> · <a href="/brokerage-fee/">중개수수료(복비) 계산기</a> · <a href="/acquisition-tax/">취득세 계산기</a> · <a href="/gift-tax/">증여세 계산기</a> · <a href="/elec-calc/">전기요금 계산기</a> · <a href="/date-calc/">날짜·D-day·영업일 계산기</a> · <a href="/time-calc/">시간·근무시간 계산기</a> · <a href="/world-time/">세계시간·시차 계산기</a> · <a href="/lunar-calc/">음력 양력 변환기</a> · <a href="/loan-calc/">대출 이자 계산기</a> · <a href="/prepay-calc/">중도상환수수료 계산기</a> · <a href="/installment-calc/">할부 계산기</a> · <a href="/stock-avg/">물타기·평단가 계산기</a> · <a href="/stock-return/">주식 수익률 계산기</a> · <a href="/vat-calc/">부가세 계산기</a> · <a href="/discharge-calc/">전역일 계산기</a> · <a href="/bmi-calc/">BMI·비만도 계산기</a> · <a href="/bmr-calc/">기초대사량 계산기</a> · <a href="/ovulation-calc/">배란일·임신 주수 계산기</a> · <a href="/car-tax/">자동차세 계산기</a> · <a href="/yearend-calc/">연말정산 계산기</a> · <a href="/insurance-calc/">4대보험 계산기</a> · <a href="/gpa-calc/">학점 계산기</a> · <a href="/ladder-game/">사다리타기</a> · <a href="/spin-wheel/">돌림판 돌리기</a> · <a href="/draw-lots/">제비뽑기·당첨자 추첨</a> · <a href="/unit-convert/">단위 변환기</a> · <a href="/timer/">타이머·스톱워치</a> · <a href="/qr-code/">QR코드 만들기</a> · <a href="/compound-calc/">복리 계산기</a> · <a href="/">계산기 모음 홈</a></nav>
+<!-- /tool-nav -->
+<footer>
+  이 계산기는 참고용입니다. 실제 대출 한도는 금융회사 심사와 그때의 규제를 기준으로 하세요. 입력한 값은 브라우저 안에서만 계산하고 어디에도 저장·전송하지 않습니다.
+</footer>
+</main>
+<img src="https://hits.sh/kyoobaeklee.github.io/dsr-calc.svg" alt="" width="1" height="1" style="position:absolute;left:-9999px">
+<script src="dsr.js"></script>
+<script>
+var $ = function (id) { return document.getElementById(id); };
+var won = function (v) { v = Math.floor(v + 1e-6); return v >= 1e8 ? (Math.floor(v / 1e6) / 100).toFixed(2) + '억원 (' + v.toLocaleString('ko-KR') + '원)' : v.toLocaleString('ko-KR') + '원'; };
+function row(r) { return '<tr' + (r[2] ? ' class="big"' : '') + '><td>' + r[0] + '</td><td>' + r[1] + '</td></tr>'; }
+var KINDS = [['mort', '주택담보대출'], ['credit', '신용대출'], ['minus', '마이너스통장(한도)'], ['jeonse', '전세대출(이자만)'], ['other', '비주택담보대출'], ['none', '중도금·이주비 등(제외)']];
+var METH = [['annuity', '원리금균등'], ['equal', '원금균등'], ['bullet', '만기일시']];
+var opts = function (L, v) { return L.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === v ? ' selected' : '') + '>' + o[1] + '</option>'; }).join(''); };
+var seq = 0;
+function addLoan(k, p, r, y, m) {
+  var i = ++seq, d = document.createElement('div'); d.className = 'loan';
+  d.innerHTML = '<button type="button" class="del" aria-label="이 대출 삭제">삭제</button>' +
+    '<div class="row"><div><label for="k' + i + '">종류</label><select id="k' + i + '" class="k">' + opts(KINDS, k) + '</select></div>' +
+    '<div><label for="p' + i + '">잔액 (원)</label><input id="p' + i + '" class="p" type="number" min="0" step="1000000" value="' + p + '" inputmode="decimal"></div></div>' +
+    '<div class="row"><div><label for="r' + i + '">금리 (%)</label><input id="r' + i + '" class="r" type="number" min="0" max="30" step="0.1" value="' + r + '" inputmode="decimal"></div>' +
+    '<div><label for="y' + i + '">남은 만기 (년)</label><input id="y' + i + '" class="y" type="number" min="0.5" max="50" step="0.5" value="' + y + '" inputmode="decimal"></div>' +
+    '<div><label for="m' + i + '">상환</label><select id="m' + i + '" class="m">' + opts(METH, m) + '</select></div></div>';
+  d.querySelector('.del').onclick = function () { d.remove(); render(); };
+  $('loans').appendChild(d);
+}
+addLoan('credit', 30000000, 5, 1, 'bullet');
+$('add').onclick = function () { addLoan('credit', 0, 5, 5, 'bullet'); render(); };
+var REG = { seoul: [3, 40], metro: [3, 70], local: [0.75, 70] };
+$('reg').addEventListener('change', function () { $('st').value = REG[this.value][0]; $('ltv').value = REG[this.value][1]; });
+$('nk').addEventListener('change', function () {
+  var m = this.value === 'mort';
+  $('st').value = m ? REG[$('reg').value][0] : 1.5;
+  $('ny').value = m ? 30 : 5; $('nm').value = m ? 'annuity' : 'bullet'; $('nr').value = m ? 4.2 : 5.5;
+  if (m && $('rt').value === 'fixed') $('rt').value = 'var';
+  if (!m && ($('rt').value === 'mixed' || $('rt').value === 'periodic')) $('rt').value = 'var';
+});
+function render() {
+  var I = +$('inc').value, L = +$('lim').value, mort = $('nk').value === 'mort';
+  $('mortOnly').style.display = $('ltvBox').style.display = mort ? '' : 'none';
+  $('fixBox').style.visibility = mort && $('rt').value !== 'var' && $('rt').value !== 'fixed' ? 'visible' : 'hidden';
+  if (!(I > 0)) { $('out').innerHTML = row(['연소득을 넣어 주세요', '']); $('note').textContent = ''; return; }
+  var ex = 0, credit = 0, bad = false;
+  document.querySelectorAll('.loan').forEach(function (d) {
+    var k = d.querySelector('.k').value, p = +d.querySelector('.p').value || 0, r = +d.querySelector('.r').value, y = +d.querySelector('.y').value;
+    if (p < 0 || !(r >= 0) || (p > 0 && k !== 'none' && !(y > 0))) bad = true;
+    ex += annualPay(k, p, r, Math.max(1, Math.round(y * 12)), d.querySelector('.m').value) || 0;
+    if (k === 'credit' || k === 'minus') credit += p;
+  });
+  var S = +$('st').value, R = +$('nr').value, Y = +$('ny').value, M = $('nm').value, T = $('rt').value, F = +$('fy').value || 0;
+  if (bad || !(S >= 0 && S <= 5) || !(R >= 0 && R <= 30) || !(Y >= 1 && Y <= 50)) { $('out').innerHTML = row(['금리 0~30%, 스트레스 0~5%, 만기 1~50년으로 넣어 주세요', '']); return; }
+  var n = Math.round(Y * 12), nowDsr = ex / I * 100, out = [['지금 DSR', nowDsr.toFixed(1) + '% (1년 상환 ' + won(ex) + ')']], note = [];
+  if (nowDsr > L) note.push('지금 대출만으로 DSR ' + L + '%를 넘어 새 대출이 어렵습니다.');
+  var ratio, rate, max;
+  if (mort) {
+    ratio = mortRatio(T === 'fixed' ? 'var' : T, T === 'var' ? 0 : F, Y, $('reg').value === 'local' ? 2 : 3);
+    rate = R + S * ratio;
+    max = maxByDsr(I, L, ex, 'mort', rate, n, M);
+  } else {
+    var cr = function (st) { return R + st; };
+    var free = maxByDsr(I, L, ex, 'credit', R, n, M);
+    if (credit + free <= 1e8) { max = free; ratio = 0; }
+    else { ratio = creditRatio(T === 'fixed' ? 'fixed' : 'var', Y, 2e8); max = maxByDsr(I, L, ex, 'credit', cr(S * ratio), n, M); var under = Math.max(0, Math.min(free, 1e8 - credit)); if (under > max) { max = under; ratio = 0; } }
+    rate = R + S * ratio;
+  }
+  out.push(['DSR 계산 금리', R + '% + ' + S + '% × ' + Math.round(ratio * 100) + '% = ' + rate.toFixed(2) + '%']);
+  out.push(['DSR ' + L + '% 기준 최대', won(max)]);
+  var fin = max;
+  if (mort) {
+    var hp = +$('hp').value || 0, lv = +$('ltv').value;
+    if (hp > 0 && lv >= 0 && lv <= 100) {
+      var byLtv = hp * lv / 100; out.push(['LTV ' + lv + '% 기준', won(byLtv)]); fin = Math.min(fin, byLtv);
+      if ($('reg').value !== 'local') { var cap = priceCap(hp); out.push(['주택가격별 한도', won(cap)]); fin = Math.min(fin, cap); }
+    }
+  }
+  out.splice(1, 0, [mort ? '받을 수 있는 주담대' : '받을 수 있는 신용대출', won(fin), 1]);
+  if (fin > 0) {
+    var yr = annualPay(mort ? 'mort' : 'credit', fin, R, n, M);
+    out.push(['그 금액을 받으면 DSR', ((ex + annualPay(mort ? 'mort' : 'credit', fin, rate, n, M)) / I * 100).toFixed(1) + '% (스트레스 반영)']);
+    out.push(['실제 1년 상환액 (실제 금리)', won(yr) + ' · 월 ' + won(yr / 12)]);
+  }
+  if (mort && fin < max) note.push('소득보다 LTV·주택가격 한도가 먼저 걸립니다.');
+  if (!mort && ratio === 0 && credit + max <= 1e8) note.push('신용대출 합계가 1억원 이하라 스트레스 금리를 더하지 않았습니다.');
+  note.push('기존 대출은 실제 금리로 계산했습니다(실행 당시 스트레스 금리 미반영).');
+  $('out').innerHTML = out.map(row).join(''); $('note').textContent = note.join(' ');
+}
+document.querySelector('main').addEventListener('input', render);
+document.querySelector('main').addEventListener('change', render);
+render();
+</script>
+<p style="text-align:center;font-size:.85rem;color:#666;margin:32px 0 16px"><a href="/about.html">사이트 소개·문의</a> · <a href="/privacy.html">개인정보처리방침</a></p>
+</body>
+</html>

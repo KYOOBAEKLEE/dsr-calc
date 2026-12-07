@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://kyoobaeklee.github.io/dsr-calc/sitemap.xml
